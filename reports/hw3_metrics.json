@@ -615,5 +615,288 @@
     "seed": 42,
     "n": 30,
     "explicit_unsupported_or_wrong_criterion": 15
+  },
+  "diagnostics": {
+    "coefficients": {
+      "insufficient_data": {
+        "scalars": {
+          "cosine": -2.560071365704803,
+          "log_description_length": -0.5993715420612841,
+          "matching_criteria": 0.20729693427957738,
+          "matching_share": 0.20729693427957738
+        },
+        "top_ngrams": [
+          {
+            "block": "absolute_difference",
+            "analyzer": "word",
+            "ngram": "компания",
+            "weight": 1.5851071206996448
+          },
+          {
+            "block": "absolute_difference",
+            "analyzer": "word",
+            "ngram": "строительная",
+            "weight": -1.4531369951538584
+          },
+          {
+            "block": "absolute_difference",
+            "analyzer": "word",
+            "ngram": "магазины",
+            "weight": -1.4530895025128958
+          }
+        ]
+      },
+      "irrelevant": {
+        "scalars": {
+          "cosine": -1.2384311278923215,
+          "log_description_length": 0.35403155022164146,
+          "matching_criteria": -0.5809012331778407,
+          "matching_share": -0.5809012331778407
+        },
+        "top_ngrams": [
+          {
+            "block": "absolute_difference",
+            "analyzer": "word",
+            "ngram": "ремонт",
+            "weight": 1.5355622203781534
+          },
+          {
+            "block": "absolute_difference",
+            "analyzer": "word",
+            "ngram": "строительные",
+            "weight": -1.454242537222885
+          },
+          {
+            "block": "absolute_difference",
+            "analyzer": "word",
+            "ngram": "консервов",
+            "weight": 1.45366480941741
+          }
+        ]
+      },
+      "relevant": {
+        "scalars": {
+          "cosine": 3.7985024935971374,
+          "log_description_length": 0.24533999183963023,
+          "matching_criteria": 0.37360429889827257,
+          "matching_share": 0.37360429889827257
+        },
+        "top_ngrams": [
+          {
+            "block": "absolute_difference",
+            "analyzer": "word",
+            "ngram": "строительные",
+            "weight": 2.6228210660202538
+          },
+          {
+            "block": "absolute_difference",
+            "analyzer": "word",
+            "ngram": "автосервисы",
+            "weight": 2.288598932178948
+          },
+          {
+            "block": "absolute_difference",
+            "analyzer": "word",
+            "ngram": "строительная",
+            "weight": 1.9074306579008848
+          }
+        ]
+      }
+    },
+    "development_folds": [
+      {
+        "fold": 1,
+        "n": 180,
+        "groups": 1,
+        "macro_f1": {
+          "baseline": 0.36701309346298494,
+          "qwen2.5:0.5b": 0.21383647798742136,
+          "qwen2.5:1.5b": 0.24399399399399402
+        }
+      },
+      {
+        "fold": 2,
+        "n": 75,
+        "groups": 3,
+        "macro_f1": {
+          "baseline": 0.5691056910569106,
+          "qwen2.5:0.5b": 0.3566484517304189,
+          "qwen2.5:1.5b": 0.41890697207152905
+        }
+      },
+      {
+        "fold": 3,
+        "n": 75,
+        "groups": 3,
+        "macro_f1": {
+          "baseline": 0.45521367521367523,
+          "qwen2.5:0.5b": 0.11721611721611723,
+          "qwen2.5:1.5b": 0.26134585289514867
+        }
+      },
+      {
+        "fold": 4,
+        "n": 75,
+        "groups": 4,
+        "macro_f1": {
+          "baseline": 0.4114956011730205,
+          "qwen2.5:0.5b": 0.37804619622801444,
+          "qwen2.5:1.5b": 0.31464181334982366
+        }
+      },
+      {
+        "fold": 5,
+        "n": 75,
+        "groups": 4,
+        "macro_f1": {
+          "baseline": 0.33347540461902164,
+          "qwen2.5:0.5b": 0.2641898864809082,
+          "qwen2.5:1.5b": 0.45898098794591086
+        }
+      }
+    ],
+    "test_slices": {
+      "empty_description": {
+        "n": 46,
+        "queries": 12,
+        "baseline_errors": 9,
+        "llm_errors": 15
+      },
+      "short_description_1_to_49": {
+        "n": 29,
+        "queries": 20,
+        "baseline_errors": 10,
+        "llm_errors": 19
+      },
+      "description_50_or_more": {
+        "n": 405,
+        "queries": 32,
+        "baseline_errors": 192,
+        "llm_errors": 197
+      },
+      "query_with_role_marker": {
+        "n": 180,
+        "queries": 12,
+        "baseline_errors": 73,
+        "llm_errors": 96
+      },
+      "query_without_role_marker": {
+        "n": 300,
+        "queries": 20,
+        "baseline_errors": 138,
+        "llm_errors": 135
+      },
+      "all_results_irrelevant": {
+        "n": 15,
+        "queries": 1,
+        "baseline_errors": 15,
+        "llm_errors": 11
+      }
+    },
+    "test_groups": [
+      {
+        "n": 15,
+        "queries": 1,
+        "baseline_errors": 10,
+        "llm_errors": 6
+      },
+      {
+        "n": 15,
+        "queries": 1,
+        "baseline_errors": 4,
+        "llm_errors": 11
+      },
+      {
+        "n": 15,
+        "queries": 1,
+        "baseline_errors": 10,
+        "llm_errors": 12
+      },
+      {
+        "n": 30,
+        "queries": 2,
+        "baseline_errors": 15,
+        "llm_errors": 15
+      },
+      {
+        "n": 15,
+        "queries": 1,
+        "baseline_errors": 9,
+        "llm_errors": 12
+      },
+      {
+        "n": 30,
+        "queries": 2,
+        "baseline_errors": 16,
+        "llm_errors": 15
+      },
+      {
+        "n": 15,
+        "queries": 1,
+        "baseline_errors": 12,
+        "llm_errors": 5
+      },
+      {
+        "n": 30,
+        "queries": 2,
+        "baseline_errors": 4,
+        "llm_errors": 8
+      },
+      {
+        "n": 15,
+        "queries": 1,
+        "baseline_errors": 7,
+        "llm_errors": 6
+      },
+      {
+        "n": 15,
+        "queries": 1,
+        "baseline_errors": 4,
+        "llm_errors": 6
+      },
+      {
+        "n": 240,
+        "queries": 16,
+        "baseline_errors": 106,
+        "llm_errors": 114
+      },
+      {
+        "n": 30,
+        "queries": 2,
+        "baseline_errors": 9,
+        "llm_errors": 15
+      },
+      {
+        "n": 15,
+        "queries": 1,
+        "baseline_errors": 5,
+        "llm_errors": 6
+      }
+    ],
+    "queries_without_relevant": 10
+  },
+  "load_test": {
+    "model": "qwen2.5:1.5b",
+    "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+    "prompt": "332fedc90d443e44a5bdb49dbfbae4107fba98caa5930330443deb79f61a85c2",
+    "test_sha256": "beca2daa6d7d4f2a7ca52fe33ba20bb4b638a293a99b68f8f298a48d155e0a63",
+    "seed": 42,
+    "rows": 3000,
+    "unique_rows": 480,
+    "rub_hour": 100.0,
+    "retries": 0,
+    "technical_errors": 0,
+    "within_60s": 100,
+    "resources": {
+      "full_batches": 100,
+      "seconds": 447.9001913690008,
+      "completed": 100,
+      "max_batch_seconds": 5.921406042063609,
+      "within_limit": 1.0,
+      "max_cost_rub": 0.16448350116843358,
+      "cost_rub": 12.441671982472245,
+      "p50_seconds": 4.44222687499132,
+      "p95_seconds": 5.020202885707841
+    }
   }
 }

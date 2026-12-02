@@ -12,8 +12,10 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import hw3_data as data
+import hw3_diagnostics as diagnostics
 import hw3_experiment as exp
 import hw3_llm as llm
+import hw3_load_test as load_test
 from hw3_baseline import scores
 
 
@@ -111,8 +113,8 @@ class HomeworkTest(unittest.TestCase):
                 for row in rows:
                     writer.writerow({**row, "label": labels[row["id"]], "reason": "учебный пример"})
         for part in ("dev", "test"):
-            data.assemble_gold(split, part, None, root / f"{part}-gold.jsonl")
-        dev_file = root / "dev-gold.jsonl"
+            data.assemble_gold(split, part, None, root / f"{part}.jsonl")
+        dev_file = root / "dev.jsonl"
         exp.baseline(SimpleNamespace(dev=dev_file, out=root / "baseline"))
         args = SimpleNamespace(dev=dev_file, out=root / "llm", models=["fixture:1"], rub_hour=1)
 
@@ -121,6 +123,8 @@ class HomeworkTest(unittest.TestCase):
                 return {"models": [dict(name="fixture:1", digest="fixture-digest")]}
             if route == "show":
                 return {"model_info": {"general.architecture": "fixture"}}
+            if route == "generate":
+                return {"done": True}
             company = json.loads(body["messages"][1]["content"])["company"]
             self.assertEqual(set(company), {"criteria", "name", "description"})
             label = {
@@ -135,12 +139,18 @@ class HomeworkTest(unittest.TestCase):
             exp.holdout(
                 SimpleNamespace(
                     dev=dev_file,
-                    test=root / "test-gold.jsonl",
+                    test=root / "test.jsonl",
                     baseline=root / "baseline",
                     llm=root / "llm",
                     out=root / "test-run",
                 )
             )
+            load_test.measure(root, root / "load")
+        self.assertEqual(exp.read(root / "load/report.json")["within_60s"], 100)
+        diagnostic = diagnostics.analyze(root, root / "queries.csv")
+        self.assertEqual(sum(f["n"] for f in diagnostic["development_folds"]), len(dev))
+        self.assertEqual(sum(g["n"] for g in diagnostic["test_groups"]), len(test))
+        self.assertTrue(all(g["llm_errors"] == 0 for g in diagnostic["test_groups"]))
         report = exp.read(root / "test-run/report.json")
         self.assertEqual(report["llm"]["n"], len(test))
         self.assertEqual(report["llm"]["macro_f1"], 1.0)
