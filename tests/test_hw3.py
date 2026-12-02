@@ -72,6 +72,28 @@ class HomeworkTest(unittest.TestCase):
         for r in criteria:
             r.update(criteria=r["query_text"], status="confirmed")
         data.write_csv(root / "confirmed.csv", criteria, list(criteria[0]))
+        for row in criteria:
+            row["status"] = "proposed"
+        data.write_csv(root / "proposed.csv", criteria, list(criteria[0]))
+        with self.assertRaises(ValueError):
+            data.build_rows(root, root / "proposed.csv")
+        preliminary = root / "preliminary"
+        data.split(root, root / "proposed.csv", preliminary, preliminary=True)
+        self.assertFalse((preliminary / "second.csv").exists())
+        with self.assertRaises(ValueError):
+            data.assemble_reference(preliminary, "dev", "fixture", root / "missing.jsonl")
+        path = preliminary / "preliminary.csv"
+        annotated = data.csv_rows(path)
+        for row in annotated:
+            row.update(label=labels[row["id"]], reason="учебный пример")
+        with path.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=data.ANNOTATION)
+            writer.writeheader()
+            writer.writerows(annotated)
+        data.assemble_reference(preliminary, "dev", "fixture", root / "reference.jsonl")
+        self.assertEqual(
+            {r["label_source"] for r in data.json_rows(root / "reference.jsonl")}, {"fixture"}
+        )
         split = root / "split"
         data.split(root, root / "confirmed.csv", split)
         dev, test = [data.json_rows(split / f"{p}.jsonl") for p in ("dev", "test")]

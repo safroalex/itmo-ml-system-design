@@ -95,7 +95,7 @@ def criteria_sheet(snapshot, dialogues, out):
     write_csv(out, rows, list(rows[0]))
 
 
-def build_rows(snapshot, criteria):
+def build_rows(snapshot, criteria, *, allow_proposed=False):
     pairs = csv_rows(snapshot / "pairs.csv")
     forms = index(csv_rows(criteria), "query_id")
     queries = index(csv_rows(snapshot / "queries.csv"), "query_id")
@@ -107,7 +107,8 @@ def build_rows(snapshot, criteria):
         form = forms[q]
         if form["status"] == "exclude":
             continue
-        if form["status"] != "confirmed" or not form["dialogue_ids"].strip():
+        statuses = ("confirmed", "proposed") if allow_proposed else ("confirmed",)
+        if form["status"] not in statuses or not form["dialogue_ids"].strip():
             raise ValueError(f"{q}: confirm criteria and dialogue group, or set status=exclude.")
         terms = [clean(v) for v in form["criteria"].split("|") if clean(v)]
         if not terms or not c.strip():
@@ -182,8 +183,8 @@ def allocate(rows):
     return dev, test
 
 
-def split(snapshot, criteria, out):
-    dev, test = allocate(build_rows(snapshot, criteria))
+def split(snapshot, criteria, out, *, preliminary=False):
+    dev, test = allocate(build_rows(snapshot, criteria, allow_proposed=preliminary))
     rng = random.Random(SEED)
     double = rng.sample(dev, min(120, len(dev))) + test
 
@@ -210,11 +211,25 @@ def split(snapshot, criteria, out):
         stage.mkdir()
         for part, items in (("dev", dev), ("test", test)):
             write_jsonl(stage / f"{part}.jsonl", items)
-        write_csv(stage / "author.csv", blind(dev + test), ANNOTATION)
-        write_csv(stage / "second.csv", blind(double), ANNOTATION)
-        (stage / "double.json").write_text(json.dumps(sorted(r["id"] for r in double)))
+        if preliminary:
+            write_csv(stage / "preliminary.csv", blind(dev + test), ANNOTATION)
+        else:
+            write_csv(stage / "author.csv", blind(dev + test), ANNOTATION)
+            write_csv(stage / "second.csv", blind(double), ANNOTATION)
+            (stage / "double.json").write_text(json.dumps(sorted(r["id"] for r in double)))
         stage.rename(out)
-    print(f"dev={len(dev)}, test={len(test)}, double={len(double)}")
+    print(f"dev={len(dev)}, test={len(test)}, double={0 if preliminary else len(double)}")
+
+
+def assemble_reference(folder, part, source, out):
+    rows = json_rows(folder / f"{part}.jsonl")
+    labels = index(csv_rows(folder / "preliminary.csv"), "id")
+    for row in rows:
+        annotation = labels[row["id"]]
+        if annotation["label"] not in LABELS or not annotation["reason"].strip():
+            raise ValueError(f"{row['id']}: missing preliminary label or reason.")
+        row.update(label=annotation["label"], label_source=source)
+    write_jsonl(out, rows)
 
 
 def assemble_gold(folder, part, decisions, out):
@@ -274,6 +289,12 @@ def main():
     grouping.add_argument("--snapshot", type=Path, required=True)
     grouping.add_argument("--criteria", type=Path, required=True)
     grouping.add_argument("--out", type=Path, required=True)
+    grouping.add_argument("--preliminary", action="store_true")
+    reference = cmds.add_parser("reference", help="Import preliminary labels from one annotator.")
+    reference.add_argument("--split", type=Path, required=True)
+    reference.add_argument("--part", choices=("dev", "test"), required=True)
+    reference.add_argument("--source", required=True)
+    reference.add_argument("--out", type=Path, required=True)
     gold = cmds.add_parser("gold")
     gold.add_argument("--split", type=Path, required=True)
     gold.add_argument("--part", choices=("dev", "test"), required=True)
@@ -283,7 +304,9 @@ def main():
     if args.cmd == "criteria":
         criteria_sheet(args.snapshot, args.dialogues, args.out)
     elif args.cmd == "split":
-        split(args.snapshot, args.criteria, args.out)
+        split(args.snapshot, args.criteria, args.out, preliminary=args.preliminary)
+    elif args.cmd == "reference":
+        assemble_reference(args.split, args.part, args.source, args.out)
     else:
         assemble_gold(args.split, args.part, args.decisions, args.out)
 

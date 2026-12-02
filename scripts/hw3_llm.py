@@ -97,7 +97,7 @@ def classify(model, prompt, shots, row, deadline):
                             ),
                         ),
                     ],
-                    options=dict(temperature=0, seed=42),
+                    options=dict(temperature=0, seed=42, num_predict=128),
                 ),
                 timeout=min(8, remaining),
             )
@@ -156,6 +156,9 @@ def resources(batches):
     successful = [b["seconds"] for b in full if b["complete"]]
     return dict(
         full_batches=len(full),
+        seconds=sum(b["seconds"] for b in batches),
+        completed=sum(b["complete"] for b in full),
+        max_batch_seconds=max((b["seconds"] for b in full), default=None),
         within_limit=float(np.mean([b["complete"] and b["seconds"] <= 60 for b in full]))
         if full
         else None,

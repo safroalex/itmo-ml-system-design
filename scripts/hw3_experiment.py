@@ -102,7 +102,12 @@ def develop_llm(args):
     if len(set(ids.values())) != len(ids):
         raise ValueError("Both tags point to the same model.")
     spec = dict(
-        **meta(args.dev), models=ids, order=names, prompt=sha(llm.PROMPT), rub_hour=args.rub_hour
+        **meta(args.dev),
+        models=ids,
+        order=names,
+        prompt=sha(llm.PROMPT),
+        rub_hour=args.rub_hour,
+        exploratory=getattr(args, "exploratory", False),
     )
     resource_budget([valid for _, valid in folds] * len(names), args.rub_hour, 600)
     out = args.out
@@ -133,8 +138,9 @@ def develop_llm(args):
             res["full_batches"] > 0 and res["within_limit"] >= 0.95 and res["max_cost_rub"] <= 10
         )
         candidates.append(dict(model=model, metrics=metrics, resources=res, eligible=eligible))
+    eligible = [c for c in candidates if c["eligible"]]
     best = max(
-        (c for c in candidates if c["eligible"]),
+        eligible or (candidates if getattr(args, "exploratory", False) else []),
         key=lambda c: (c["metrics"]["macro_f1"], -c["resources"]["cost_rub"]),
         default=None,
     )
@@ -144,6 +150,7 @@ def develop_llm(args):
             stage="development",
             **spec,
             candidates=candidates,
+            resource_gate_passed=bool(eligible),
             selected=best["model"] if best else None,
         ),
     )
@@ -192,6 +199,7 @@ def holdout(args):
                 test_sha256=sha(args.test),
                 model=model,
                 model_digest=lspec["models"][model],
+                dev_resource_gate_passed=lspec.get("resource_gate_passed", True),
                 prompt=lspec["prompt"],
                 majority=summary(test, [majority] * len(test)),
                 baseline=summary(test, b),
@@ -222,6 +230,11 @@ def main():
         if name == "llm-dev":
             c.add_argument("--models", nargs="+", required=True)
             c.add_argument("--rub-hour", type=float, required=True)
+            c.add_argument(
+                "--exploratory",
+                action="store_true",
+                help="Compare even if no candidate qualifies for the pilot.",
+            )
         if name == "test":
             for arg in ("test", "baseline", "llm"):
                 c.add_argument("--" + arg, type=Path, required=True)
