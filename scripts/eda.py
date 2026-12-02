@@ -17,6 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from query_roles import ROLE  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SURFACE, INK, INK_2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
@@ -27,11 +28,6 @@ WORD = re.compile(r"[а-яёa-z0-9]+", re.IGNORECASE)
 STOP = set(
     "и в во на по для с со к ко от до из у о об а но или не нужны нужен нужна найди найти "
     "компании компаний компания все всех которые который которая это их как что".split()
-)
-ROLE = re.compile(
-    r"директор|руковод|владел|собственник|лпр|менеджер|специалист|бухгалтер|логист|сметчик|"
-    r"маркетолог|hr|рекрутер|инженер|закупщик|снабж|ceo|cmo|cfo",
-    re.IGNORECASE,
 )
 
 
