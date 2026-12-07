@@ -1,0 +1,859 @@
+{
+  "started_utc": "2026-12-07T13:24:16.904910+00:00",
+  "python": "3.12.16",
+  "model": {
+    "model": "qwen2.5:1.5b",
+    "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b"
+  },
+  "seed": 42,
+  "batch_size": 30,
+  "scenarios": [
+    {
+      "clients": 1,
+      "rounds": 10,
+      "requests": 10,
+      "status_counts": {
+        "200": 10
+      },
+      "complete": 10,
+      "within_60s": 10,
+      "scored": 300,
+      "technical_errors": 0,
+      "retries": 0,
+      "elapsed_s": 32.9248,
+      "companies_per_s": 9.112,
+      "successful_latency_s": {
+        "p50": 3.2807,
+        "p95": 4.1208,
+        "max": 4.1208
+      },
+      "samples": [
+        {
+          "status": 200,
+          "seconds": 3.0401,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 2.8048,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.2807,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.376,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.4923,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 4.1208,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.3682,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.0232,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.122,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.2947,
+          "scored": 30,
+          "retries": 0
+        }
+      ]
+    },
+    {
+      "clients": 2,
+      "rounds": 50,
+      "requests": 100,
+      "status_counts": {
+        "200": 100
+      },
+      "complete": 100,
+      "within_60s": 100,
+      "scored": 3000,
+      "technical_errors": 0,
+      "retries": 0,
+      "elapsed_s": 342.8432,
+      "companies_per_s": 8.75,
+      "successful_latency_s": {
+        "p50": 4.1716,
+        "p95": 7.5119,
+        "max": 7.9404
+      },
+      "samples": [
+        {
+          "status": 200,
+          "seconds": 7.2051,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 4.0609,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.2755,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.3825,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.5171,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.6339,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.7807,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.3712,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.1167,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.3995,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.5662,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.5179,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.708,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.1546,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.0658,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.345,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.3615,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.6617,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.7527,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.3592,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.1999,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.2169,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.5091,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.7027,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.6849,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.419,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.4708,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.3745,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.4279,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.3183,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.1854,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.9361,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.6235,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.3254,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.1453,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.4528,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.8109,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.5119,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.2094,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 5.8777,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.4727,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.5082,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.8611,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.4881,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.2048,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.2214,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.5528,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.4349,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.628,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.3429,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.1857,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.2741,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.5124,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.5212,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.7026,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.2143,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.0869,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.1632,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.3113,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.7107,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 4.0124,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.4631,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.5415,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.4808,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.9199,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.5768,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.9064,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.6629,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.652,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.802,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.9642,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.7946,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.9219,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.6959,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.5725,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.3798,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.6447,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.1781,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 4.0572,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.9404,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.4207,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.3339,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.4182,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.905,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.808,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 4.1716,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.5676,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.5283,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 4.0246,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.1637,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.3963,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.9936,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.4773,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.6418,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.0998,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.6495,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 4.0937,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.7076,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.2329,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.4958,
+          "scored": 30,
+          "retries": 0
+        }
+      ]
+    },
+    {
+      "clients": 4,
+      "rounds": 5,
+      "requests": 20,
+      "status_counts": {
+        "200": 10,
+        "429": 10
+      },
+      "complete": 10,
+      "within_60s": 10,
+      "scored": 300,
+      "technical_errors": 0,
+      "retries": 0,
+      "elapsed_s": 35.6811,
+      "companies_per_s": 8.408,
+      "successful_latency_s": {
+        "p50": 4.069,
+        "p95": 7.6587,
+        "max": 7.6587
+      },
+      "samples": [
+        {
+          "status": 200,
+          "seconds": 3.6355,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.892,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 429,
+          "seconds": 0.0109,
+          "scored": 0,
+          "retries": 0
+        },
+        {
+          "status": 429,
+          "seconds": 0.0113,
+          "scored": 0,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.777,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 429,
+          "seconds": 0.0078,
+          "scored": 0,
+          "retries": 0
+        },
+        {
+          "status": 429,
+          "seconds": 0.0077,
+          "scored": 0,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.8351,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 429,
+          "seconds": 0.0077,
+          "scored": 0,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.4417,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 429,
+          "seconds": 0.0075,
+          "scored": 0,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.5806,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 429,
+          "seconds": 0.0073,
+          "scored": 0,
+          "retries": 0
+        },
+        {
+          "status": 429,
+          "seconds": 0.0074,
+          "scored": 0,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 7.6587,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 4.069,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 429,
+          "seconds": 0.0104,
+          "scored": 0,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 3.6017,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 200,
+          "seconds": 6.9048,
+          "scored": 30,
+          "retries": 0
+        },
+        {
+          "status": 429,
+          "seconds": 0.0106,
+          "scored": 0,
+          "retries": 0
+        }
+      ]
+    }
+  ]
+}

@@ -13,6 +13,7 @@
 и описаны этапы подготовки данных и моделей.
 В ДЗ №3 обучен бейзлайн TF-IDF и проверены две локальные модели Qwen2.5.
 В [отчёте](reports/hw3.md) — результаты на 960 парах и решение о пилоте.
+В ДЗ №4 сервис принимает пакеты по HTTP; результаты замеров приведены в разделе «Внедрение».
 Первичный поиск, сбор контактов и изменение интерфейса не входят в проект.
 
 ## Структура
@@ -91,3 +92,50 @@ export DEALROCKET_TOKEN='...'          # токен API
 
 [Результаты сравнения моделей](reports/hw3.md).
 [Подготовка пилота](docs/ml_system_design_doc.md#4-подготовка-пилота).
+
+## ДЗ №4. HTTP-инференс
+
+[Условия задания](https://gist.github.com/pacifikus/4e73e517206777e5eda623ff915918bb)
+и [раздел «Внедрение»](docs/ml_system_design_doc.md#5-внедрение).
+Для запуска достаточно репозитория и локальных весов Qwen2.5 1.5B. Снимок DealRocket
+и токен доступа к нему не требуются.
+
+В первом терминале запустите Ollama. Для воспроизведения замера использована версия 0.40.16.
+Если Ollama уже работает, задайте ей те же параметры и перезапустите процесс.
+
+```bash
+OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_NUM_PARALLEL=5 OLLAMA_CONTEXT_LENGTH=4096 ollama serve
+```
+
+Во втором терминале из корня репозитория установите веса и запустите API.
+Сервис проверяет digest тега перед оценкой.
+
+```bash
+ollama pull qwen2.5:1.5b
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-inference.txt
+.venv/bin/python -m uvicorn --app-dir scripts inference_api:app --host 127.0.0.1 --port 18764 --no-access-log
+```
+
+В третьем терминале проверьте готовность и отправьте пакет:
+
+```bash
+curl -fsS http://127.0.0.1:18764/readyz
+curl -fsS -H 'Content-Type: application/json' --data-binary @examples/relevance.json http://127.0.0.1:18764/v1/relevance
+```
+
+Ответ содержит две строки в порядке запроса. У пустой карточки `demo-2` будет
+`label: insufficient_data` и `attempts: 0`. Для проверки контракта и повторения нагрузки:
+
+```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m unittest discover -s tests -v
+.venv/bin/python scripts/hw4_load_test.py --out /tmp/hw4_load.json
+```
+
+График из отчёта можно перестроить по сохранённым измерениям:
+
+```bash
+.venv/bin/python -m pip install matplotlib==3.10.7
+.venv/bin/python scripts/hw4_plot.py reports/hw4_load.json /tmp/hw4_latency.png
+```
