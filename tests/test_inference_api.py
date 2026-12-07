@@ -3,6 +3,7 @@ import json
 import sys
 import time
 import unittest
+from http.client import IncompleteRead
 from pathlib import Path
 from threading import Event
 from unittest.mock import patch
@@ -36,7 +37,7 @@ class InferenceTest(unittest.IsolatedAsyncioTestCase):
         return response.status_code, response.json()
 
     async def test_empty_and_scored_in_input_order(self):
-        body = batch("b", "a")
+        body = batch(" b ", "a")
         body["companies"][0].update(name="Фирма Б", description="info@example.org " + "д" * 1700)
         reply = {
             "message": {"content": json.dumps(dict(label="relevant", reason="Производит мебель."))}
@@ -47,7 +48,7 @@ class InferenceTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(out["complete"])
         self.assertEqual(
             [(r["company_id"], r["label"], r["truncated"], r["attempts"]) for r in out["results"]],
-            [("b", "relevant", True, 1), ("a", "insufficient_data", False, 0)],
+            [(" b ", "relevant", True, 1), ("a", "insufficient_data", False, 0)],
         )
         self.assertEqual(request.call_count, 1)
         company = json.loads(request.call_args.args[1]["messages"][1]["content"])["company"]
@@ -59,6 +60,7 @@ class InferenceTest(unittest.IsolatedAsyncioTestCase):
         for data in (
             batch(),
             batch("a", "a"),
+            batch("   "),
             batch(*map(str, range(31))),
             dict(batch("a"), criteria=[" "]),
             dict(batch("a"), criteria=["😊"]),
@@ -72,15 +74,20 @@ class InferenceTest(unittest.IsolatedAsyncioTestCase):
     async def test_partial_failure_preserves_other_rows(self):
         body = batch("first", "second")
         body["companies"][0]["name"] = "Фирма"
-        with patch.object(api.llm, "request", side_effect=TimeoutError) as request:
-            status, out = await self.http("POST", "/v1/relevance", body)
-        self.assertEqual((status, out["complete"], request.call_count), (200, False, 2))
-        self.assertEqual(
-            [r["label"] for r in out["results"]], ["technical_error", "insufficient_data"]
-        )
+        for failure in (TimeoutError(), IncompleteRead(b""), []):
+            with self.subTest(failure=str(failure)):
+                with patch.object(api.llm, "request", side_effect=[failure, failure]) as request:
+                    status, out = await self.http("POST", "/v1/relevance", body)
+                self.assertEqual((status, out["complete"], request.call_count), (200, False, 2))
+                self.assertEqual(
+                    [r["label"] for r in out["results"]], ["technical_error", "insufficient_data"]
+                )
 
     async def test_deadline_releases_client_with_unfinished_work(self):
         finished = Event()
+        body = batch("1", "2", "3", "4", "5", "empty")
+        for company in body["companies"][:5]:
+            company["name"] = "Фирма"
 
         def delayed(*args):
             finished.wait(2)
@@ -92,7 +99,7 @@ class InferenceTest(unittest.IsolatedAsyncioTestCase):
                 patch.object(api, "BATCH_SECONDS", 0.05),
             ):
                 start = time.monotonic()
-                status, out = await self.http("POST", "/v1/relevance", batch("a"))
+                status, out = await self.http("POST", "/v1/relevance", body)
                 self.assertLess(time.monotonic() - start, 1)
         finally:
             finished.set()
@@ -100,8 +107,15 @@ class InferenceTest(unittest.IsolatedAsyncioTestCase):
             (status, out["complete"], out["results"][0]["error"]), (200, False, "batch_timeout")
         )
 
+        self.assertEqual([r["error"] for r in out["results"][:5]], ["batch_timeout"] * 5)
+        empty = out["results"][5]
+        self.assertEqual(
+            (empty["company_id"], empty["label"], empty["attempts"]),
+            ("empty", "insufficient_data", 0),
+        )
+
     async def test_liveness_readiness_and_recovery(self):
-        self.model_ids.side_effect = OSError("unavailable")
+        self.model_ids.side_effect = IncompleteRead(b"")
         self.assertEqual((await self.http("GET", "/healthz"))[0], 200)
         self.assertEqual((await self.http("GET", "/readyz"))[0], 503)
         self.assertEqual((await self.http("POST", "/v1/relevance", batch("a")))[0], 503)

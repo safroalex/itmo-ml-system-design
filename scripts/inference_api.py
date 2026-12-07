@@ -2,7 +2,6 @@
 
 import json
 import time
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import asynccontextmanager
 from threading import BoundedSemaphore
@@ -18,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 MODEL = "qwen2.5:1.5b"
 DIGEST = "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b"
 BATCH_SECONDS = 60
-Identifier = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
+Identifier = Annotated[str, StringConstraints(pattern=r"\S", min_length=1, max_length=128)]
 Criterion = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
 
 
@@ -44,7 +43,7 @@ class Batch(BaseModel):
 def check_model():
     try:
         digest = llm.model_ids([MODEL])[MODEL]
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except llm.OLLAMA_ERRORS as exc:
         raise HTTPException(503, "model_unavailable") from exc
     if digest != DIGEST:
         raise HTTPException(503, "model_digest_mismatch")
@@ -86,36 +85,37 @@ def score_batch(batch, state, deadline):
     criteria = [clean(term) for term in batch.criteria]
     if not all(criteria):
         raise HTTPException(422, "empty_criterion_after_cleaning")
-    futures = []
-    truncated = []
+    futures = {}
+    results = []
     for company in batch.companies:
         description = clean(company.description)
-        truncated.append(len(description) > 1500)
+        result = dict(company_id=company.company_id, truncated=len(description) > 1500)
+        results.append(result)
         row = dict(
             id=company.company_id,
             criteria=criteria,
             name=clean(company.name),
             description=description[:1500],
         )
-        futures.append(
-            state.pool.submit(llm.classify, MODEL, state.prompt, state.examples, row, deadline)
-        )
+        if not row["name"] and not row["description"]:
+            result.update(llm.EMPTY_CARD)
+            continue
+        future = state.pool.submit(llm.classify, MODEL, state.prompt, state.examples, row, deadline)
+        futures[future] = result
 
     done, pending = wait(futures, timeout=max(0, deadline - time.monotonic()))
     for future in pending:
         future.cancel()
-    results = []
-    for company, future, clipped in zip(batch.companies, futures, truncated, strict=True):
-        if future in done:
-            raw = future.result()
-            answer = {k: raw[k] for k in ("label", "reason", "attempts")}
-            if "error" in raw:
-                answer["error"] = raw["error"]
-        else:
-            answer = dict(label="technical_error", reason="", error="batch_timeout", attempts=None)
-        results.append(dict(company_id=company.company_id, truncated=clipped, **answer))
-    counts = Counter(r["label"] for r in results)
-    return dict(model=MODEL, complete=not counts["technical_error"], results=results)
+        futures[future].update(
+            label="technical_error", reason="", error="batch_timeout", attempts=None
+        )
+    for future in done:
+        raw = future.result()
+        futures[future].update(
+            (k, raw[k]) for k in ("label", "reason", "attempts", "error") if k in raw
+        )
+    complete = all(r["label"] != "technical_error" for r in results)
+    return dict(model=MODEL, complete=complete, results=results)
 
 
 @app.post("/v1/relevance")

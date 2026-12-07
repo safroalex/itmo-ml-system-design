@@ -3,8 +3,8 @@
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPException
 from pathlib import Path
-from urllib.error import URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
 import numpy as np
@@ -12,6 +12,8 @@ from hw3_data import LABELS
 
 PROMPT = Path(__file__).resolve().parents[1] / "prompts/relevance-v1.txt"
 API = "http://127.0.0.1:11434/api/"
+OLLAMA_ERRORS = (ValueError, TypeError, KeyError, OSError, HTTPException)
+EMPTY_CARD = dict(label="insufficient_data", reason="Пустая карточка.", attempts=0)
 SCHEMA = dict(
     type="object",
     properties=dict(
@@ -40,7 +42,8 @@ def model_ids(names):
     for name in names:
         info = request("show", {"model": name})
         if (
-            "cloud" in name.casefold()
+            not isinstance(info, dict)
+            or "cloud" in name.casefold()
             or info.get("remote_model")
             or info.get("remote_host")
             or not info.get("model_info")
@@ -73,7 +76,7 @@ def classify(model, prompt, shots, row, deadline):
         output_tokens=0,
     )
     if not row["name"] and not row["description"]:
-        return {**out, "label": "insufficient_data", "reason": "Пустая карточка.", "seconds": 0.0}
+        return {**out, **EMPTY_CARD, "seconds": 0.0}
     system = prompt
     for attempt in range(2):
         remaining = deadline - time.monotonic()
@@ -101,6 +104,8 @@ def classify(model, prompt, shots, row, deadline):
                 ),
                 timeout=min(8, remaining),
             )
+            if not isinstance(response, dict):
+                raise ValueError("Expected an Ollama chat object")
             out["prompt_tokens"] += response.get("prompt_eval_count", 0)
             out["output_tokens"] += response.get("eval_count", 0)
             answer = json.loads(response["message"]["content"])
@@ -116,7 +121,7 @@ def classify(model, prompt, shots, row, deadline):
             out.update(label=answer["label"], reason=answer["reason"].strip())
             out.pop("error", None)
             break
-        except (ValueError, TypeError, KeyError, TimeoutError, URLError, OSError) as exc:
+        except OLLAMA_ERRORS as exc:
             out["error"] = type(exc).__name__
             if attempt == 0 and isinstance(exc, (ValueError, TypeError, KeyError)):
                 system = (

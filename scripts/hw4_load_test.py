@@ -5,6 +5,7 @@ import json
 import math
 import platform
 import random
+import re
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -119,10 +120,29 @@ def series(url, clients, rounds, start_index):
     )
 
 
+def ollama_durations(path, offset):
+    pattern = re.compile(
+        r'\|\s*\d{3}\s*\|\s*([\d.]+)(ns|µs|μs|us|ms|s)\s*\|[^|]*\| POST\s+"/api/chat"'
+    )
+    to_ms = {"ns": 1e-6, "µs": 1e-3, "μs": 1e-3, "us": 1e-3, "ms": 1, "s": 1000}
+    histogram = Counter()
+    with path.open("rb") as log:
+        log.seek(offset)
+        for line in log:
+            match = pattern.search(line.decode("utf-8", errors="replace"))
+            if match:
+                upper_ms = math.ceil(float(match[1]) * to_ms[match[2]])
+                histogram[upper_ms] += 1
+    return dict(sorted(histogram.items()))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:18764")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--ollama-log", type=Path, help="Локальный access log выделенной для замера Ollama"
+    )
     args = parser.parse_args()
     with build_opener(ProxyHandler({})).open(args.url + "/readyz", timeout=20) as response:
         model = json.load(response)
@@ -139,10 +159,29 @@ def main():
     )
     offset = 1
     for clients, rounds in [(1, 10), (2, 50), (4, 5)]:
+        capture = args.ollama_log is not None and clients == 2
+        start_byte = args.ollama_log.stat().st_size if capture else None
         result = series(args.url, clients, rounds, offset)
+        if capture:
+            histogram = ollama_durations(args.ollama_log, start_byte)
+            if (
+                result["complete"] == result["requests"]
+                and sum(histogram.values()) != result["scored"] + result["retries"]
+            ):
+                raise ValueError(
+                    "Ollama access log does not match the number of calls in the main series."
+                )
+            result["ollama_call_counts_by_upper_ms"] = histogram
         report["scenarios"].append(result)
         args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
-        print({k: v for k, v in result.items() if k != "samples"}, flush=True)
+        print(
+            {
+                k: v
+                for k, v in result.items()
+                if k not in {"samples", "ollama_call_counts_by_upper_ms"}
+            },
+            flush=True,
+        )
         offset += clients * rounds
 
 

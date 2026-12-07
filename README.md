@@ -104,7 +104,7 @@ export DEALROCKET_TOKEN='...'          # токен API
 Если Ollama уже работает, задайте ей те же параметры и перезапустите процесс.
 
 ```bash
-OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_NUM_PARALLEL=5 OLLAMA_CONTEXT_LENGTH=4096 ollama serve
+OLLAMA_HOST=127.0.0.1:11434 OLLAMA_NO_CLOUD=1 OLLAMA_NUM_PARALLEL=5 OLLAMA_CONTEXT_LENGTH=4096 ollama serve > /tmp/hw4_ollama.log 2>&1
 ```
 
 Во втором терминале из корня репозитория установите веса и запустите API.
@@ -130,8 +130,12 @@ curl -fsS -H 'Content-Type: application/json' --data-binary @examples/relevance.
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python -m unittest discover -s tests -v
-.venv/bin/python scripts/hw4_load_test.py --out /tmp/hw4_load.json
+.venv/bin/python scripts/hw4_load_test.py --out /tmp/hw4_load.json --ollama-log /tmp/hw4_ollama.log
 ```
+
+Для измерения задержки самой модели на время теста Ollama должна обслуживать только
+этот API. Параметр `--ollama-log` добавляет в JSON распределение длительностей вызовов
+основной серии. Для одних лишь клиентских замеров параметр можно опустить.
 
 График из отчёта можно перестроить по сохранённым измерениям:
 
