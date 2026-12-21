@@ -148,3 +148,38 @@ class InferenceTest(unittest.IsolatedAsyncioTestCase):
             finally:
                 release.set()
             self.assertEqual([item[0] for item in await asyncio.gather(one, two)], [200, 200])
+
+    async def test_timeout_blocks_retries_until_workers_exit(self):
+        body = batch(*map(str, range(30)))
+        for company in body["companies"]:
+            company["name"] = "Фирма"
+        release = Event()
+
+        def slow(*args):
+            release.wait(5)
+            return dict(label="relevant", reason="Не проверено", attempts=1)
+
+        with patch.object(api.llm, "classify", side_effect=slow) as classify:
+            try:
+                with patch.object(api, "BATCH_SECONDS", 0.15):
+                    status, out = await self.http("POST", "/v1/relevance", body)
+                self.assertEqual((status, out["complete"]), (200, False))
+                self.assertEqual(classify.call_count, 5)
+                for _ in range(3):
+                    retry = await self.client.post("/v1/relevance", json=body)
+                    self.assertEqual(retry.status_code, 429)
+                    self.assertEqual(retry.headers["retry-after"], "1")
+                self.assertEqual(self.model_ids.call_count, 1)
+            finally:
+                release.set()
+            for _ in range(100):
+                if not api.app.state.slots.draining:
+                    break
+                await asyncio.sleep(0.01)
+            self.assertEqual(classify.call_count, 5)
+            status, out = await self.http("POST", "/v1/relevance", body)
+            self.assertEqual((status, out["complete"]), (200, True))
+            self.assertEqual(classify.call_count, 35)
+            self.assertTrue(
+                all(not r["reason_verified"] and not r["reason"] for r in out["results"])
+            )

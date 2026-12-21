@@ -33,21 +33,88 @@ DETAILS = (
 )
 
 
+LENGTHS = (
+    28,
+    44,
+    57,
+    75,
+    96,
+    114,
+    132,
+    145,
+    163,
+    183,
+    197,
+    211,
+    227,
+    233,
+    233,
+    270,
+    308,
+    361,
+    450,
+    524,
+    632,
+    743,
+    855,
+    946,
+    1084,
+    1205,
+    1369,
+    1500,
+)
+EXTRA = (
+    "Собственный склад",
+    "Доставка по России",
+    "Оптовые заказы",
+    "Гарантийное обслуживание",
+    "Работа с юридическими лицами",
+    "Онлайн-оплата",
+    "Выезд к клиенту",
+    "Филиал в Москве",
+    "Есть каталог",
+    "Опыт от пяти лет",
+    "Приём срочных заказов",
+)
+
+
 def payload(number):
     rng = random.Random(42 + number)
     criterion = PROFILES[number % len(PROFILES)][0]
+    extra = (0, 1, 2, 0, 3, 1, 0, 2, 1, 11)[number % 10]
     companies = []
-    for i in range(30):
-        profile = rng.choice(PROFILES)[1]
-        detail = " ".join(rng.sample(DETAILS, rng.randint(0, len(DETAILS))))
+    lengths = [0, 0, *LENGTHS]
+    if number % 3 == 0:
+        lengths[2] = 0
+    for i, size in enumerate(lengths):
+        text = rng.choice(PROFILES)[1]
+        while len(text) < size:
+            text += " " + " ".join(rng.sample(DETAILS, len(DETAILS)))
         companies.append(
             dict(
                 company_id=f"{number}-{i}",
-                name=f"Фирма {i}",
-                description=f"{profile} {detail}".strip(),
+                name="" if i == 0 or (i == 1 and number % 2 == 0) else f"Фирма {i}",
+                description=text[:size].rstrip().ljust(size, "."),
             )
         )
-    return dict(criteria=[criterion], companies=companies)
+    rng.shuffle(companies)
+    return dict(criteria=[criterion, *rng.sample(EXTRA, extra)], companies=companies)
+
+
+def profile(start, count):
+    batches = [payload(i) for i in range(start, start + count)]
+    cards = [c for b in batches for c in b["companies"]]
+    lengths = sorted(len(c["description"]) for c in cards if c["description"])
+    return dict(
+        criteria_counts=dict(sorted(Counter(len(b["criteria"]) for b in batches).items())),
+        cards=len(cards),
+        empty_descriptions=len(cards) - len(lengths),
+        empty_cards=sum(not c["description"] and not c["name"] for c in cards),
+        nonempty_chars={
+            name: lengths[math.ceil(q * len(lengths)) - 1]
+            for name, q in (("p50", 0.5), ("p95", 0.95), ("max", 1))
+        },
+    )
 
 
 def submit(url, number, barrier):
@@ -59,7 +126,7 @@ def submit(url, number, barrier):
     )
     barrier.wait()
     start = time.perf_counter()
-    status, scored, retries = 0, 0, 0
+    status, scored, retries, calls = 0, 0, 0, 0
     try:
         with build_opener(ProxyHandler({})).open(req, timeout=70) as response:
             data = json.load(response)
@@ -68,10 +135,8 @@ def submit(url, number, barrier):
         ids = [c["company_id"] for c in body["companies"]]
         if [r["company_id"] for r in results] != ids:
             raise ValueError("Lost, duplicated or reordered results")
-        scored = sum(
-            r["label"] in ("relevant", "irrelevant", "insufficient_data") and bool(r["reason"])
-            for r in results
-        )
+        scored = sum(r["label"] in ("relevant", "irrelevant", "insufficient_data") for r in results)
+        calls = sum(r["attempts"] or 0 for r in results)
         retries = sum(max((r["attempts"] or 0) - 1, 0) for r in results)
         if data["complete"] != (scored == 30):
             raise ValueError("Inconsistent batch status")
@@ -80,7 +145,11 @@ def submit(url, number, barrier):
     except (URLError, TimeoutError, OSError):
         status = 0
     return dict(
-        status=status, seconds=round(time.perf_counter() - start, 4), scored=scored, retries=retries
+        status=status,
+        seconds=round(time.perf_counter() - start, 4),
+        scored=scored,
+        retries=retries,
+        calls=calls,
     )
 
 
@@ -96,7 +165,11 @@ def series(url, clients, rounds, start_index):
             ]
             runs.extend(call.result() for call in calls)
     elapsed = time.perf_counter() - start
-    ok = sorted(r["seconds"] for r in runs if r["scored"] == 30)
+    return summarize(runs, elapsed, clients, rounds, start_index)
+
+
+def summarize(runs, elapsed, clients, rounds, start_index):
+    ok = sorted(r["seconds"] for r in runs if r["status"] == 200 and r["scored"] == 30)
     scored = sum(r["scored"] for r in runs)
     return dict(
         clients=clients,
@@ -105,6 +178,9 @@ def series(url, clients, rounds, start_index):
         status_counts=dict(Counter(r["status"] for r in runs)),
         complete=len(ok),
         within_60s=sum(s <= 60 for s in ok),
+        slo_fraction=sum(s <= 60 for s in ok) / len(runs),
+        calls=sum(r["calls"] for r in runs),
+        profile=profile(start_index, len(runs)),
         scored=scored,
         technical_errors=sum(30 - r["scored"] for r in runs if r["status"] == 200),
         retries=sum(r["retries"] for r in runs),
@@ -143,14 +219,32 @@ def main():
     parser.add_argument(
         "--ollama-log", type=Path, help="Локальный access log выделенной для замера Ollama"
     )
+    parser.add_argument(
+        "--cold",
+        action="store_true",
+        help="Проверить выгрузку модели перед первым запросом на локальном стенде",
+    )
+    parser.add_argument(
+        "--network", action="store_true", help="10 одиночных пакетов с отдельного клиента"
+    )
     args = parser.parse_args()
+    if args.cold:
+        with build_opener(ProxyHandler({})).open(
+            "http://127.0.0.1:11434/api/ps", timeout=8
+        ) as response:
+            if json.load(response)["models"]:
+                raise RuntimeError("Start with an unloaded local model")
     with build_opener(ProxyHandler({})).open(args.url + "/readyz", timeout=20) as response:
         model = json.load(response)
+    started = datetime.now(UTC).isoformat()
     warm = submit(args.url, 0, Barrier(1))
     if warm["scored"] != 30:
         raise RuntimeError(f"Warm-up failed: {warm}")
     report = dict(
-        started_utc=datetime.now(UTC).isoformat(),
+        started_utc=started,
+        first_batch=warm,
+        cold_model=args.cold,
+        separate_client=args.network,
         python=platform.python_version(),
         model=model,
         seed=42,
@@ -158,7 +252,7 @@ def main():
         scenarios=[],
     )
     offset = 1
-    for clients, rounds in [(1, 10), (2, 50), (4, 5)]:
+    for clients, rounds in [(1, 10)] if args.network else [(1, 10), (2, 50), (4, 5)]:
         capture = args.ollama_log is not None and clients == 2
         start_byte = args.ollama_log.stat().st_size if capture else None
         result = series(args.url, clients, rounds, offset)
@@ -166,7 +260,7 @@ def main():
             histogram = ollama_durations(args.ollama_log, start_byte)
             if (
                 result["complete"] == result["requests"]
-                and sum(histogram.values()) != result["scored"] + result["retries"]
+                and sum(histogram.values()) != result["calls"]
             ):
                 raise ValueError(
                     "Ollama access log does not match the number of calls in the main series."

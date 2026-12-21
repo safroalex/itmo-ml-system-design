@@ -4,7 +4,7 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import asynccontextmanager
-from threading import BoundedSemaphore
+from threading import Lock
 from typing import Annotated
 
 import hw3_llm as llm
@@ -49,13 +49,44 @@ def check_model():
         raise HTTPException(503, "model_digest_mismatch")
 
 
+class BatchLimit:
+    def __init__(self):
+        self.lock = Lock()
+        self.active = 0
+        self.draining = 0
+
+    def acquire(self):
+        with self.lock:
+            if self.draining or self.active >= 2:
+                raise HTTPException(429, "busy", headers={"Retry-After": "1"})
+            self.active += 1
+
+    def finish(self, futures):
+        pending = {f for f in futures if not f.done()}
+        with self.lock:
+            if not pending:
+                self.active -= 1
+                return
+            self.draining += 1
+
+        def completed(future):
+            with self.lock:
+                pending.remove(future)
+                if not pending:
+                    self.draining -= 1
+                    self.active -= 1
+
+        for future in tuple(pending):
+            future.add_done_callback(completed)
+
+
 @asynccontextmanager
 async def lifespan(app):
     app.state.prompt = llm.PROMPT.read_text(encoding="utf-8")
     app.state.examples = json.loads(
         llm.PROMPT.with_name("relevance-examples.json").read_text(encoding="utf-8")
     )
-    app.state.slots = BoundedSemaphore(2)
+    app.state.slots = BatchLimit()
     with ThreadPoolExecutor(max_workers=5) as pool:
         app.state.pool = pool
         yield
@@ -81,11 +112,16 @@ def ready():
     return {"model": MODEL, "digest": DIGEST}
 
 
-def score_batch(batch, state, deadline):
+def score_one(state, row, deadline):
+    if time.monotonic() >= deadline:
+        return dict(label="technical_error", reason="", error="batch_timeout", attempts=0)
+    return llm.classify(MODEL, state.prompt, state.examples, row, deadline)
+
+
+def score_batch(batch, state, deadline, futures):
     criteria = [clean(term) for term in batch.criteria]
     if not all(criteria):
         raise HTTPException(422, "empty_criterion_after_cleaning")
-    futures = {}
     results = []
     for company in batch.companies:
         description = clean(company.description)
@@ -100,12 +136,11 @@ def score_batch(batch, state, deadline):
         if not row["name"] and not row["description"]:
             result.update(llm.EMPTY_CARD)
             continue
-        future = state.pool.submit(llm.classify, MODEL, state.prompt, state.examples, row, deadline)
+        future = state.pool.submit(score_one, state, row, deadline)
         futures[future] = result
 
     done, pending = wait(futures, timeout=max(0, deadline - time.monotonic()))
     for future in pending:
-        future.cancel()
         futures[future].update(
             label="technical_error", reason="", error="batch_timeout", attempts=None
         )
@@ -114,6 +149,10 @@ def score_batch(batch, state, deadline):
         futures[future].update(
             (k, raw[k]) for k in ("label", "reason", "attempts", "error") if k in raw
         )
+    for result in results:
+        result["reason_verified"] = result.get("attempts") == 0 and not result.get("error")
+        if not result["reason_verified"]:
+            result["reason"] = ""
     complete = all(r["label"] != "technical_error" for r in results)
     return dict(model=MODEL, complete=complete, results=results)
 
@@ -122,10 +161,10 @@ def score_batch(batch, state, deadline):
 def relevance(batch: Batch):
     start = time.monotonic()
     state = app.state
-    if not state.slots.acquire(blocking=False):
-        raise HTTPException(429, "busy", headers={"Retry-After": "1"})
+    futures = {}
+    state.slots.acquire()
     try:
         check_model()
-        return score_batch(batch, state, start + BATCH_SECONDS)
+        return score_batch(batch, state, start + BATCH_SECONDS, futures)
     finally:
-        state.slots.release()
+        state.slots.finish(futures)
